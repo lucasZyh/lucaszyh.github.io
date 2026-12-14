@@ -3,7 +3,7 @@ title: 03新建ZigBee工程
 tags: ZigBee
 categories: 单片机
 abbrlink: 178dbf17
-
+date: 2023-11-03 22:30:24
 updated: 2023-11-03 22:51:31
 ---
 > 看本文之前，确保已经安装IAR及相应的驱动

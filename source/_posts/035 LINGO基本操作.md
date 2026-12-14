@@ -3,7 +3,7 @@ title: 2LINGO基本操作
 tags: LINGO
 categories: 数学建模
 abbrlink: 4ec4f9c0
-
+date: 2023-11-03 22:43:13
 updated: 2023-11-03 22:51:31
 ---
 
