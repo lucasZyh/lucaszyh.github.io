@@ -1,0 +1,75 @@
+name: Deploy Hexo Blog
+
+on:
+  push:
+    branches:
+      - hexo
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Restore file mtimes from git history
+        run: |
+          node <<'EOF'
+          const fs = require('fs');
+          const { execFileSync } = require('child_process');
+
+          const out = execFileSync(
+            'git',
+            ['-c', 'core.quotepath=false', 'log', '--format=COMMIT:%ct', '--name-only', '-z'],
+            { maxBuffer: 50 * 1024 * 1024 }
+          );
+
+          const mtimes = new Map();
+          let currentTs = null;
+          for (const raw of out.toString('utf8').split('\0')) {
+            const entry = raw.replace(/^\n+/, '');
+            if (!entry) continue;
+            if (entry.startsWith('COMMIT:')) {
+              currentTs = Number(entry.slice(7));
+            } else if (currentTs !== null && !mtimes.has(entry)) {
+              mtimes.set(entry, currentTs);
+            }
+          }
+
+          let restored = 0;
+          for (const [filePath, ts] of mtimes.entries()) {
+            if (fs.existsSync(filePath)) {
+              fs.utimesSync(filePath, ts, ts);
+              restored++;
+            }
+          }
+          console.log(`Restored mtime for ${restored} files`);
+          EOF
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate static files
+        env:
+          TZ: Asia/Shanghai
+        run: npx hexo clean && npx hexo g
+
+      - name: Deploy to main branch
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: main
+          publish_dir: ./public
+          force_orphan: true
